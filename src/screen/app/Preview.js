@@ -106,12 +106,19 @@ const Preview = props => {
         setLoading(false);
         console.log('product data', res);
         if (res.status) {
-          const medias = res.data.varients.flatMap(item => [
+          const medias = (res.data.varients || []).flatMap(item => [
             ...(item.image || []).map(url => ({ type: "image", url })),
             ...(item.video || []).map(url => ({ type: "video", url }))
           ]);
-          console.log(medias)
-          setMediaList(medias)
+          const firstVideoIndex = medias.findIndex(
+            media => media.type === 'video' && media.url === res.data.firstDetailVideo,
+          );
+          if (firstVideoIndex > 0) {
+            const [firstVideo] = medias.splice(firstVideoIndex, 1);
+            medias.unshift(firstVideo);
+          }
+          setMediaList(medias);
+          setPlayingVideoIndex(null);
           getProductByIdActiveFlashSale(res.data._id, res.data);
           setProductReviews(res.data?.reviews);
           // setProductReviews([...res.data?.reviews, ...res.data?.reviews, ...res.data?.reviews, ...res.data?.reviews, ...res.data?.reviews, ...res.data?.reviews, ...res.data?.reviews, ...res.data?.reviews, ...res.data?.reviews] || []);
@@ -490,6 +497,7 @@ const Preview = props => {
         ref={scrollRef}>
         <View style={{ marginTop: 0, marginHorizontal: -20 }}>
           <SwiperFlatList
+            key={productid}
             // autoplay
             // autoplayDelay={2}
             // autoplayLoop
@@ -540,8 +548,9 @@ const Preview = props => {
                   <Pressable onPress={() => {
                     if (item.type === "image") {
                       const newImageArray = mediaList.filter(m => m.type === 'image').map(f => { return { uri: f.url } })
+                      const photoIndex = mediaList.slice(0, index).filter(m => m.type === 'image').length;
                       setImages(newImageArray);
-                      setImageIndex(index);
+                      setImageIndex(photoIndex);
                       setVisibleImg(true)
                     }
                   }}
