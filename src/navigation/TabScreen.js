@@ -36,13 +36,20 @@ const BOTTOM_OFFSET = Platform.OS === 'ios' ? 28 : 12;
 const PILL_HEIGHT = 58;
 const PILL_PADDING = 4;
 const PILL_WIDTH = BAR_WIDTH - SIDE_MARGIN * 2;
-const ACTIVE_SIZE = 54;
+const PILL_BORDER = 1;
+// Wide enough for the longest label ("Categories") with some breathing room
+const ACTIVE_WIDTH = 70;
+const ACTIVE_HEIGHT = 50;
+const ACTIVE_RADIUS = 14;
+const LABEL_INSET = 4;
 
 const ICON_SIZE = 22;
 
 const AnimatedTabBar = ({ state, navigation, tabs, cartCount, translate }) => {
-  const tabWidth = (PILL_WIDTH - PILL_PADDING * 2) / tabs.length;
-  const activeSize = Math.min(ACTIVE_SIZE, tabWidth);
+  const tabWidth = (PILL_WIDTH - (PILL_BORDER + PILL_PADDING) * 2) / tabs.length;
+  const activeWidth = Math.min(ACTIVE_WIDTH, tabWidth);
+  // Keeps a long label inside the highlight (it shrinks to fit on narrow phones)
+  const labelPadding = (tabWidth - activeWidth) / 2 + LABEL_INSET;
   const activeAnim = useRef(new Animated.Value(state.index)).current;
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
@@ -74,7 +81,7 @@ const AnimatedTabBar = ({ state, navigation, tabs, cartCount, translate }) => {
     extrapolate: 'clamp',
     inputRange: tabs.map((_, index) => index),
     outputRange: tabs.map(
-      (_, index) => PILL_PADDING + tabWidth * index + (tabWidth - activeSize) / 2,
+      (_, index) => PILL_PADDING + tabWidth * index + (tabWidth - activeWidth) / 2,
     ),
   });
 
@@ -85,12 +92,12 @@ const AnimatedTabBar = ({ state, navigation, tabs, cartCount, translate }) => {
         <Animated.View
           pointerEvents="none"
           style={[
-            styles.activeCircle,
+            styles.activeSquare,
             {
-              width: activeSize,
-              height: activeSize,
-              borderRadius: activeSize / 2,
-              top: (PILL_HEIGHT - activeSize) / 2,
+              width: activeWidth,
+              height: ACTIVE_HEIGHT,
+              // absolute children are placed inside the pill border
+              top: (PILL_HEIGHT - PILL_BORDER * 2 - ACTIVE_HEIGHT) / 2,
               transform: [{ translateX: activeTranslateX }],
             },
           ]}
@@ -118,7 +125,7 @@ const AnimatedTabBar = ({ state, navigation, tabs, cartCount, translate }) => {
               accessibilityState={isFocused ? { selected: true } : {}}
               onPress={onPress}
               activeOpacity={0.7}
-              style={[styles.tabButton, { width: tabWidth }]}>
+              style={[styles.tabButton, { width: tabWidth, paddingHorizontal: labelPadding }]}>
               <View>
                 <IconComponent color={color} size={ICON_SIZE} strokeWidth={isFocused ? 2.2 : 2} />
                 {item.routeName === 'Cart' && cartCount > 0 && (
@@ -286,7 +293,7 @@ const styles = StyleSheet.create({
     height: PILL_HEIGHT,
     borderRadius: PILL_HEIGHT / 2,
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderWidth: 1,
+    borderWidth: PILL_BORDER,
     borderColor: 'rgba(255, 255, 255, 0.9)',
     flexDirection: 'row',
     alignItems: 'center',
@@ -296,12 +303,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 10,
   },
-  activeCircle: {
+  activeSquare: {
     position: 'absolute',
     left: 0,
-    backgroundColor: 'rgba(232, 245, 233, 0.9)',
-    borderWidth: 1,
-    borderColor: Constants.white,
+    borderRadius: ACTIVE_RADIUS,
+    backgroundColor: '#BFE3C0',
   },
   tabButton: {
     height: PILL_HEIGHT,

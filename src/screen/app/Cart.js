@@ -26,7 +26,7 @@ import {
   MinusIcon,
   Plus2Icon,
 } from '../../../Theme';
-import { ChevronDown, ChevronUp, Circle, CircleDot, Package, TriangleAlert, X } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Circle, CircleCheck, CircleDot, Package, TriangleAlert, X } from 'lucide-react-native';
 import {
   AddressContext,
   AppBackgroundContext,
@@ -48,6 +48,8 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import StripeCheckoutButton from '../../Assets/Component/StripePayment';
 import ComboOfferCard from '../../Assets/Component/ComboOfferCard';
 import DriverHeader from '../../Assets/Component/DriverHeader';
+import ReceiveNotice from '../../Assets/Component/ReceiveNotice';
+import StockIssuePanel from '../../Assets/Component/StockIssuePanel';
 import i18n from 'i18next';
 import PaymentWaitingModal from '../../Assets/Component/PaymentWaitingModal'
 import {
@@ -525,10 +527,11 @@ const Cart = ({ route }) => {
       return;
     }
 
+    // The customer picks the date. Only clear a chosen date that is no longer allowed.
     setPickupDate(current => (
       current && current >= minDate && !blockedDateKeys.has(moment(current).format(dateFormat))
         ? current
-        : minDate
+        : null
     ));
   }, [PickupType, blockedDateKeys, minDate]);
 
@@ -1341,65 +1344,25 @@ const Cart = ({ route }) => {
             style={{ backgroundColor }}
             contentContainerStyle={route?.name === 'CartTab' ? styles.cartTabContent : styles.cartContent}>
             <View style={{ backgroundColor }}>
-              {stockIssues.length > 0 && (
-                <View style={styles.stockIssuePanel}>
-                  <Text style={styles.stockIssueTitle}>
-                    {stockIssues.some(isProductUnavailable)
-                      ? t('Product Unavailable')
-                      : t('Out of Stock')}{' '}
-                    ({stockIssues.length})
-                  </Text>
-                  <Text style={styles.stockIssueDescription}>
-                    {t('These items are unavailable. Remove them to continue.')}
-                  </Text>
-                  {stockIssues.map((item, index) => {
-                    const otherLinesQty =
-                      cartQtyForProduct(cartdetail, cartLineProductId(item)) -
-                      Number(item?.qty || 0);
-                    const keepableQty = Number(item?.availableQty || 0) - otherLinesQty;
-                    const isUnavailable = isProductUnavailable(item);
-                    const isLimited = !isUnavailable && item?.stockStatus === 'LIMITED';
-                    return (
-                      <View style={styles.stockIssueRow} key={`${cartLineProductId(item)}-${index}`}>
-                        <View style={styles.stockIssueInfo}>
-                          <Text style={styles.stockIssueName} numberOfLines={2}>
-                            {i18n.language === 'vi'
-                              ? item?.vietnamiesName || item?.productname
-                              : item?.productname}
-                          </Text>
-                          <Text style={styles.stockIssueStatus}>
-                            {isUnavailable
-                              ? t('Product Unavailable')
-                              : isLimited
-                                ? `${t('Available quantity')}: ${item?.availableQty}`
-                                : t('Out of stock')}
-                          </Text>
-                          {isLimited && keepableQty > 0 && (
-                            <TouchableOpacity onPress={() => setStockIssueQuantity(item, keepableQty)}>
-                              <Text style={styles.stockIssueAction}>
-                                {t('Set quantity to')} {keepableQty}
-                              </Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                        <TouchableOpacity
-                          onPress={async () => {
-                            const next = cartdetail.filter(line => line !== item);
-                            setcartdetail(next);
-                            await AsyncStorage.setItem('cartdata', JSON.stringify(next));
-                          }}>
-                          <Text style={styles.stockIssueRemove}>{t('Remove')}</Text>
-                        </TouchableOpacity>
-                      </View>
-                    );
-                  })}
-                  <TouchableOpacity style={styles.removeAllStockButton} onPress={removeOutOfStock}>
-                    <Text style={styles.removeAllStockText}>{t('Remove all')}</Text>
-                  </TouchableOpacity>
+              <StockIssuePanel
+                items={stockIssues}
+                cart={cartdetail}
+                onRemoveAll={removeOutOfStock}
+                onSetQuantity={setStockIssueQuantity}
+                onRemove={async item => {
+                  const next = cartdetail.filter(line => line !== item);
+                  setcartdetail(next);
+                  await AsyncStorage.setItem('cartdata', JSON.stringify(next));
+                }}
+              />
+              {stockIssues.length > 0 && stockIssues.length < cartdetail.length && (
+                <View style={styles.availableHeading}>
+                  <CircleCheck size={22} color={Constants.greennew} />
+                  <Text style={styles.availableHeadingText}>{t('Available Items')}</Text>
                 </View>
               )}
               {cartdetail.map((item, i) => (
-                item?.productSource === "COMBO" ? (
+                hasStockIssue(item) ? null : item?.productSource === "COMBO" ? (
                   <ComboOfferCard key={i} cartItem={item} isCartMode />
                 ) : (
                   <View style={[styles.box, { borderBottomWidth: 1 }]} key={i}>
@@ -1431,9 +1394,6 @@ const Cart = ({ route }) => {
                             {i18n.language === 'vi' ? (item?.vietnamiesName || item?.productname) : item?.productname}
                             {/* {item?.productname} */}
                           </Text>
-                          {isProductUnavailable(item) && (
-                            <Text style={styles.stockIssueStatus}>{t('Product Unavailable')}</Text>
-                          )}
                           {/* {!isRewardItem(item) && !!(affiliateCode || lineReferralCode(item)) && (
                             <View style={styles.referralBadge}>
                               <Text style={styles.referralBadgeTxt}>{t('Referral code applied')}</Text>
@@ -1844,11 +1804,21 @@ const Cart = ({ route }) => {
                             }}>
                             {pickupDate
                               ? moment(pickupDate).format('MM/DD/YYYY')
-                              : t('Select Delivery Date')}
+                              : t(PickupType === 'localDelivery' ? 'Select Delivery Date' : 'Select Pickup Date')}
                           </Text>
 
                           <Calendar color="black" />
                         </Pressable>
+                        {!!pickupDate && (
+                          <ReceiveNotice
+                            title={t('Your Scheduled Pickup')}
+                            lines={[
+                              t(
+                                'Ready for pickup about 2 hours after you order. Please wait for an email confirming your order is ready before coming to the store.',
+                              ),
+                            ]}
+                          />
+                        )}
                         <Text
                           style={[
                             styles.boxtxt,
@@ -1918,11 +1888,21 @@ const Cart = ({ route }) => {
                             }}>
                             {pickupDate
                               ? moment(pickupDate).format('MM/DD/YYYY')
-                              : t('Select Delivery Date')}
+                              : t(PickupType === 'localDelivery' ? 'Select Delivery Date' : 'Select Pickup Date')}
                           </Text>
 
                           <Calendar color="black" />
                         </Pressable>
+                        {!!pickupDate && (
+                          <ReceiveNotice
+                            title={t('Your Scheduled Curbside Pickup')}
+                            lines={[
+                              t(
+                                'Ready for pickup about 2 hours after you order. Please wait for an email confirming your order is ready. When you arrive, we’ll bring it to your car.',
+                              ),
+                            ]}
+                          />
+                        )}
                         <Text
                           style={[
                             styles.boxtxt,
@@ -1974,7 +1954,7 @@ const Cart = ({ route }) => {
                             </Text>
                           )}
                           <TouchableOpacity
-                            style={{ flexDirection: 'row', width: '40%' }}
+                            style={styles.changeAddressButton}
                             onPress={() => navigate('Shipping')}>
                             <LocationIcon
                               height={20}
@@ -2009,11 +1989,23 @@ const Cart = ({ route }) => {
                             }}>
                             {pickupDate
                               ? moment(pickupDate).format('MM/DD/YYYY')
-                              : t('Select Delivery Date')}
+                              : t(PickupType === 'localDelivery' ? 'Select Delivery Date' : 'Select Pickup Date')}
                           </Text>
 
                           <Calendar color="black" />
                         </Pressable>
+                        {!!pickupDate && (
+                          <ReceiveNotice
+                            title={t('Your Scheduled Delivery')}
+                            lines={[
+                              new Date(pickupDate).toLocaleDateString(
+                                i18n.language?.startsWith('vi') ? 'vi-VN' : 'en-US',
+                                { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' },
+                              ),
+                              t('Delivery by 8 PM'),
+                            ]}
+                          />
+                        )}
 
 
                         <Dropdown
@@ -2131,7 +2123,7 @@ const Cart = ({ route }) => {
                             </Text>
                           )}
                           <TouchableOpacity
-                            style={{ flexDirection: 'row', width: '40%' }}
+                            style={styles.changeAddressButton}
                             onPress={() => navigate('Shipping')}>
                             <LocationIcon
                               height={20}
@@ -2142,21 +2134,16 @@ const Cart = ({ route }) => {
                           </TouchableOpacity>
                         </View>
 
-                        <Text
-                          style={[
-                            styles.boxtxt,
-                            {
-                              fontFamily: FONTS.Regular,
-                              marginBottom: 10,
-                              marginTop: 5,
-                              fontSize: 14,
-                              color: Constants.customgrey,
-                            },
-                          ]}>
-                          {t(
-                            'Note: We currently deliver to 49/50 U.S. states. Unfortunately, we do not deliver to Hawaii at this time.',
-                          )}
-                        </Text>
+                        <ReceiveNotice
+                          icon="mail"
+                          title={t('Packed within 24 hours • Arrives in 3–5 business days.')}
+                          lines={[
+                            t('Please check your email for tracking information.'),
+                            t(
+                              'Note: We currently ship to the 48 contiguous U.S. states. We do not ship to Alaska or Hawaii.',
+                            ),
+                          ]}
+                        />
                       </View>
                     )}
                   </View>
@@ -3062,7 +3049,7 @@ const Cart = ({ route }) => {
         mode="single"
         visible={openDatePicker}
         onDismiss={handleDatePickerClose}
-        date={pickupDate || minDate}
+        date={pickupDate || undefined}
         onConfirm={onConfirmSingle}
         validRange={{
           startDate: minDate,
@@ -3237,72 +3224,16 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
-  stockIssuePanel: {
-    marginHorizontal: 10,
-    marginTop: 10,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    backgroundColor: '#FEF2F2',
-  },
-  stockIssueTitle: {
-    color: '#DC2626',
-    fontSize: 18,
-    fontFamily: FONTS.Bold,
-  },
-  stockIssueDescription: {
-    color: '#374151',
-    fontSize: 13,
-    fontFamily: FONTS.Regular,
-    marginTop: 4,
-  },
-  stockIssueRow: {
+  availableHeading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#FECACA',
+    gap: 8,
+    marginHorizontal: 10,
+    marginTop: 14,
   },
-  stockIssueInfo: {
-    flex: 1,
-  },
-  stockIssueName: {
-    color: Constants.black,
-    fontSize: 14,
-    fontFamily: FONTS.Medium,
-  },
-  stockIssueStatus: {
-    color: '#DC2626',
-    fontSize: 12,
-    fontFamily: FONTS.Medium,
-    marginTop: 3,
-  },
-  stockIssueAction: {
+  availableHeadingText: {
     color: Constants.greennew,
-    fontSize: 12,
-    fontFamily: FONTS.Bold,
-    marginTop: 5,
-  },
-  stockIssueRemove: {
-    color: '#DC2626',
-    fontSize: 13,
-    fontFamily: FONTS.Bold,
-  },
-  removeAllStockButton: {
-    alignSelf: 'flex-end',
-    marginTop: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#FCA5A5',
-    backgroundColor: Constants.white,
-  },
-  removeAllStockText: {
-    color: '#DC2626',
-    fontSize: 13,
+    fontSize: 16,
     fontFamily: FONTS.Bold,
   },
   removeIconBtn: {
@@ -3645,20 +3576,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   locationtxt: {
+    flex: 1,
     color: Constants.black,
     fontSize: 16,
     fontFamily: FONTS.Regular,
-    marginRight: 5,
-    width: '55%',
+  },
+  changeAddressButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 0,
+    maxWidth: '55%',
   },
   changadd: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: 13,
     color: Constants.pink,
     fontFamily: FONTS.Medium,
   },
   paycovtxt: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginVertical: 10,
   },
   //////model///

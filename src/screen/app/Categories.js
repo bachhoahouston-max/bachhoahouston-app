@@ -33,7 +33,12 @@ import { AppBackgroundContext, LoadContext, ToastContext } from '../../../App';
 import Header from '../../Assets/Component/Header';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
-import { ShoppingBag } from 'lucide-react-native';
+
+// Built-in tiles shown ahead of the categories from admin
+const shortcuts = [
+  { _id: 'buy-it-again', title: 'Buy it again', screen: 'BuyItAgain', icon: require('../../Assets/Images/BuyItAgain.png') },
+  { _id: 'new-arrivals', title: 'New Arrivals', screen: 'NewArrivals', icon: require('../../Assets/Images/NewArrival.png') },
+];
 
 const Categories = () => {
   const { t } = useTranslation();
@@ -77,12 +82,6 @@ const Categories = () => {
             placeholderTextColor={Constants.light_black}></TextInput>
         </TouchableOpacity> */}
       <ScrollView style={{ marginBottom: 70, backgroundColor }}>
-        <TouchableOpacity
-          style={styles.buyAgain}
-          onPress={() => navigate('BuyItAgain')}>
-          <ShoppingBag size={28} color={Constants.greennew} />
-          <Text style={styles.buyAgainText}>{t('Buy it again')}</Text>
-        </TouchableOpacity>
         {/* <LinearGradient
           start={{x: 0, y: 0}}
           end={{x: 1, y: 0}}
@@ -104,34 +103,35 @@ const Categories = () => {
         </View>
       </View> */}
         <FlatList
-          data={categorylist}
+          data={[...shortcuts, ...(categorylist ?? [])]}
+          keyExtractor={(item, index) => item._id || index.toString()}
           scrollEnabled={false}
           numColumns={4}
           style={{ width: '100%', gap: 5, marginVertical: 10 }}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={{ flex: 1, marginVertical: 10 }}
-              onPress={() =>
-                navigate('CategoryFilter', { item: item._id, name: i18n.language === 'vi' ? (item.v_name || item.name) : item.name })
-              }>
-              <View style={styles.categorycircle}>
-                <Image
-                  // source={item.img}
-                  source={
-                    item?.image
-                      ? {
-                        uri: `${item?.image}`,
-                      }
-                      : require('../../Assets/Images/veg.png')
-                  }
-                  style={styles.categoryimg}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.categorytxt2}>{i18n.language === 'vi' ? (item.v_name || item.name) : item.name}</Text>
-              </View>
-            </TouchableOpacity>
-          )}
+          renderItem={({ item }) => {
+            const name = item.screen
+              ? t(item.title)
+              : i18n.language === 'vi' ? (item.v_name || item.name) : item.name;
+            const image = item.icon
+              ?? (item.image ? { uri: `${item.image}` } : require('../../Assets/Images/veg.png'));
+
+            return (
+              <TouchableOpacity
+                style={{ width: '25%', marginVertical: 10 }}
+                onPress={() =>
+                  item.screen
+                    ? navigate(item.screen)
+                    : navigate('CategoryFilter', { item: item._id, name })
+                }>
+                <View style={styles.categorycircle}>
+                  <Image source={image} style={styles.categoryimg} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.categorytxt2}>{name}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
         />
         {/* <LinearGradient
         start={{x: 0, y: 0}}
@@ -154,22 +154,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Constants.lightgrbeen,
-  },
-  buyAgain: {
-    alignItems: 'center',
-    backgroundColor: Constants.white,
-    borderRadius: 12,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginHorizontal: 10,
-    marginTop: 10,
-    padding: 14,
-  },
-  buyAgainText: {
-    color: Constants.greennew,
-    fontFamily: FONTS.Bold,
-    fontSize: 16,
-    marginLeft: 8,
   },
   inpcov: {
     // borderWidth: 1,

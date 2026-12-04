@@ -105,35 +105,35 @@ const SignUp = props => {
         console.log(res);
         setSubmitted(false);
         if (res.success) {
+          setToast(res.message);
+          let loginData = {
+            username: signupPayload.email,
+            password: signupPayload.password,
+          };
+          await AsyncStorage.setItem(
+            'authDetails',
+            JSON.stringify(loginData),
+          );
           setUserDetail({
             password: '',
             number: '',
             email: '',
             username: '',
           });
-          setToast(res.message);
           if (user === 1) {
             setLoading(true);
             try {
-              const player_id = await OneSignal.User.pushSubscription.getIdAsync();
-              const device_token = await OneSignal.User.pushSubscription.getTokenAsync();
-              const loginData = {
-                username: signupPayload.email,
-                password: signupPayload.password,
-                player_id,
-                device_token,
-              };
-              const loginResponse = await Post('login', loginData, { ...props });
 
+              loginData.player_id = await OneSignal.User.pushSubscription.getIdAsync();
+              loginData.device_token = await OneSignal.User.pushSubscription.getTokenAsync();
+
+              const loginResponse = await Post('login', loginData, { ...props });
               if (loginResponse.status) {
                 await AsyncStorage.setItem(
                   'userDetail',
                   JSON.stringify(loginResponse.data),
                 );
-                await AsyncStorage.setItem(
-                  'authDetails',
-                  JSON.stringify(loginData),
-                );
+
                 setCurrentUser(loginResponse.data);
                 reset('Affiliation');
               } else {

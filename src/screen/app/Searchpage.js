@@ -2,6 +2,7 @@
 /* eslint-disable react/self-closing-comp */
 /* eslint-disable react-native/no-inline-styles */
 import {
+  ActivityIndicator,
   Dimensions,
   FlatList,
   Image,
@@ -43,6 +44,9 @@ import ProductCard from './ProductCard';
 import { Toast } from 'toastify-react-native';
 import { useNavigation } from '@react-navigation/native';
 
+// How long typing has to pause before a search is sent
+const SEARCH_DELAY_MS = 400;
+
 const Searchpage = () => {
   const { t } = useTranslation();
   const inputRef = useRef(null);
@@ -53,8 +57,7 @@ const Searchpage = () => {
   const [productlist, setproductlist] = useState([]);
   const [searchkey, setsearchkey] = useState('');
   const [jobtype, setjobtype] = useState('');
-  const [page, setPage] = useState(1);
-  const [curentData, setCurrentData] = useState([]);
+  const [searching, setSearching] = useState(false);
   const sortRef = createRef();
   const navigation = useNavigation();
   const [saleData, setSaleData] = useState([]);
@@ -123,29 +126,42 @@ const Searchpage = () => {
     }
   }, [saleData]);
 
-  const getsearchproducts = (p, text, sort) => {
-    setPage(p);
-    // setLoading(true);
-    console.log(p);
-    GetApi(`productSearch?page=${p}&key=${text}`).then(
-      async res => {
-        // setLoading(false);
-        console.log(res.data);
-        // setproductlist(res);
-        setCurrentData(res.data.products);
-        if (p === 1) {
-          setproductlist([...res.data.filtered, ...res.data.products]);
-          setSaleData(res.data.filtered);
-        } else {
-          setproductlist([...productlist, ...res.data]);
-        }
-      },
-      err => {
-        setLoading(false);
-        console.log(err);
-      },
-    );
-  };
+  // Debounced search: wait for a pause in typing before calling the server.
+  useEffect(() => {
+    const text = searchkey.trim();
+    if (!text) {
+      setproductlist([]);
+      setSaleData([]);
+      setSearching(false);
+      return;
+    }
+
+    // Set by the cleanup when the text changes, so a slow older reply is ignored
+    let outdated = false;
+    setSearching(true);
+
+    const timer = setTimeout(() => {
+      GetApi(`productSearch?key=${encodeURIComponent(text)}`).then(
+        res => {
+          if (outdated) return;
+          const sales = res?.data?.filtered ?? [];
+          setproductlist([...sales, ...(res?.data?.products ?? [])]);
+          setSaleData(sales);
+          setSearching(false);
+        },
+        err => {
+          if (outdated) return;
+          setSearching(false);
+          console.log(err);
+        },
+      );
+    }, SEARCH_DELAY_MS);
+
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
+  }, [searchkey]);
 
   const cartdata = async productdata => {
     const existingCart = Array.isArray(cartdetail) ? cartdetail : [];
@@ -298,15 +314,6 @@ const Searchpage = () => {
       fontFamily: FONTS.Bold,
     },
   };
-  const fetchNextPage = () => {
-    if (curentData.length === 20) {
-      // if (jobtype) {
-      //   getsearchproducts(page + 1, searchkey,jobtype);
-      // } else {
-      getsearchproducts(page + 1, searchkey);
-      // }
-    }
-  };
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.searchcov}>
@@ -324,9 +331,10 @@ const Searchpage = () => {
             style={styles.input}
             placeholder={t('What are u looking for ?')}
             placeholderTextColor={Constants.light_black}
-            onChangeText={name => {
-              getsearchproducts(1, name), setsearchkey(name);
-            }}></TextInput>
+            value={searchkey}
+            onChangeText={setsearchkey}
+          />
+          {searching && <ActivityIndicator size="small" color={Constants.greennew} />}
         </View>
         <Pressable
           onPress={() =>
@@ -366,7 +374,7 @@ const Searchpage = () => {
         contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 10 }}
         showsVerticalScrollIndicator={false}
         columnWrapperStyle={{ justifyContent: 'space-between' }}
-        ListEmptyComponent={() => (
+        ListEmptyComponent={() => searching ? null : (
           <View
             style={{
               alignItems: 'center',
@@ -419,12 +427,6 @@ const Searchpage = () => {
             </View>
           );
         }}
-        onEndReached={() => {
-          if (productlist && productlist.length > 0) {
-            fetchNextPage();
-          }
-        }}
-        onEndReachedThreshold={0.05}
       />
       {/* </View> */}
       {/* <ActionSheet

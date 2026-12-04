@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   ImageBackground,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,10 +12,9 @@ import {
   View,
 } from 'react-native';
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { SwiperFlatList } from 'react-native-swiper-flatlist';
 import Constants, { Currency, FONTS } from '../../Assets/Helpers/constant';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CartContext, LoadContext } from '../../../App';
+import { AppBackgroundContext, CartContext, LoadContext } from '../../../App';
 import { CartFilledIcon, MinusIcon, Plus2Icon } from '../../../Theme';
 import DriverHeader from '../../Assets/Component/DriverHeader';
 import { useTranslation } from 'react-i18next';
@@ -24,19 +22,20 @@ import { navigate } from '../../../navigationRef';
 import { GetApi } from '../../Assets/Helpers/Service';
 import { getProductReferralCode } from '../../Assets/Helpers/affiliateReferral';
 import RenderHTML from 'react-native-render-html';
-import ProductCard from './ProductCard';
+import ProductMediaCarousel from './productDetail/ProductMediaCarousel';
+import FrequentlyBought from './productDetail/FrequentlyBought';
 import Toast from 'react-native-toast-message';
 import moment from 'moment';
 // import { SafeAreaView } from 'react-native-safe-area-context';
 import ImageView from "react-native-image-viewing";
 import i18n from 'i18next';
-import Video from 'react-native-video';
-import { Play } from 'lucide-react-native';
+import { ShoppingCart } from 'lucide-react-native';
 
 const Preview = props => {
   const productid = props?.route?.params;
   console.log('productid', productid);
   const { t } = useTranslation();
+  const backgroundColor = useContext(AppBackgroundContext);
   console.log(productid);
   const [currentproduct, setcurrentproduct] = useState({});
   const [cartdetail, setcartdetail] = useContext(CartContext);
@@ -319,7 +318,7 @@ const Preview = props => {
         existingProduct,
       );
       let stringdata = cartdetail.map(_i => {
-        if (_i?.productid == productdata._id) {
+        if (_i?.productid == productdata._id && (_i.priceSlotIndex ?? 0) === 0) {
           console.log('enter');
           return { ..._i, qty: _i?.qty + 1 };
         } else {
@@ -466,23 +465,30 @@ const Preview = props => {
     );
   };
 
+  const openImage = index => {
+    const photos = mediaList.filter(m => m.type === 'image').map(m => ({ uri: m.url }));
+    setImages(photos);
+    setImageIndex(mediaList.slice(0, index).filter(m => m.type === 'image').length);
+    setVisibleImg(true);
+  };
+
   const width = Dimensions.get('window').width - 40;
   const mixedStyle = {
     body: {
       whiteSpace: 'normal',
-      color: '#858080',
+      color: '#222222',
       fontSize: '14px',
       fontWeight: '400',
     },
     p: {
-      color: '#858080',
+      color: '#222222',
       fontSize: '14px',
       fontWeight: '400',
       whiteSpace: 'normal',
     },
   };
   return (
-    <View style={styles.container} >
+    <View style={[styles.container, { backgroundColor }]}>
       <ImageView
         images={images}
         imageIndex={imageIndex}
@@ -492,147 +498,47 @@ const Preview = props => {
       <DriverHeader item={t('Product Detail')} showback={true} showCart={true} />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        style={{ paddingHorizontal: 20, backgroundColor: Constants.lightgreen }}
-        contentContainerStyle={{ paddingBottom: 50, backgroundColor: Constants.lightgreen }}
+        style={{ paddingHorizontal: 20 }}
+        contentContainerStyle={{ paddingBottom: 50 }}
         ref={scrollRef}>
-        <View style={{ marginTop: 0, marginHorizontal: -20 }}>
-          <SwiperFlatList
-            key={productid}
-            // autoplay
-            // autoplayDelay={2}
-            // autoplayLoop
-            // index={2}
-            showPagination
-            paginationActiveColor="green"
-            paginationStyle={{
-              bottom: 5,
-              backgroundColor: 'white',
-              paddingHorizontal: 5,
-              paddingVertical: 15,
-              borderRadius: 10,
-              alignSelf: 'center',
-            }}
-            paginationStyleItem={{
-              marginTop: -8,
-            }}
-            // data={productdata?.varients[0].image || []}
-            data={mediaList}
-            renderItem={({ item, index }) => (
-              <View style={{
-                paddingBottom: 55,
-                width: Dimensions.get('window').width,
-                alignItems: 'center',
-                backgroundColor: '#F3F4F6',
-                paddingHorizontal: 20,
-              }}>
-                <View style={{
-                  backgroundColor: 'white',
-                  borderRadius: 15,
-                  padding: 15,
-                  width: '100%',
-                  height: 230,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  marginTop: 15,
-                  position: 'relative',
-                  // Shadow properties
-                  shadowColor: '#000',
-                  shadowOffset: {
-                    width: 0,
-                    height: 2,
-                  },
-                  shadowOpacity: 0.25,
-                  shadowRadius: 3.84,
-                  elevation: 5,  // Android ke liye
-                }}>
-                  <Pressable onPress={() => {
-                    if (item.type === "image") {
-                      const newImageArray = mediaList.filter(m => m.type === 'image').map(f => { return { uri: f.url } })
-                      const photoIndex = mediaList.slice(0, index).filter(m => m.type === 'image').length;
-                      setImages(newImageArray);
-                      setImageIndex(photoIndex);
-                      setVisibleImg(true)
-                    }
-                  }}
-                    style={{ width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }}>
-                    {item.type === "image" && <Image
-                      source={{ uri: `${item.url}` }}
-                      style={{
-                        height: '100%',
-                        width: '100%',
-                        borderRadius: 15,
-                      }}
-                      resizeMode="contain"
-                      key={index}
-                    />}
-                    {item.type === "video" && (
-                      <View style={{ width: '100%', aspectRatio: 16 / 9, justifyContent: 'center', alignItems: 'center' }}>
-                        <Video
-                          source={{ uri: `${item.url}` }}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                          }}
-                          controls
-                          paused={playingVideoIndex !== index}
-                          resizeMode="contain"
-                        />
-                        {playingVideoIndex !== index && (
-                          <Pressable
-                            onPress={() => setPlayingVideoIndex(index)}
-                            style={styles.playButtonOverlay}>
-                            <Play size={26} color={Constants.white} fill={Constants.white} style={{ marginLeft: 3 }} />
-                          </Pressable>
-                        )}
-                      </View>
-                    )}
-                  </Pressable>
-                  {isVendorClosed && (
-                    <View style={styles.closedOverlay}>
-                      <Text style={styles.closedOverlayText}>{t('Ordering Window Closed')}</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-            )}
-          />
-        </View>
-        <Text
-          style={styles.proname}
-          numberOfLines={3}  // Add this line
-          ellipsizeMode="tail"  // Add this line
-        >
+        <Text style={styles.proname} numberOfLines={3} ellipsizeMode="tail">
           {i18n.language === 'vi' ? (productdata?.vietnamiesName || productdata?.name) : productdata?.name}
         </Text>
-        <Text style={[styles.dectitle, { marginLeft: 10, marginTop: 0 }]}>
-          {productdata?.short_description}
-        </Text>
-        <View style={[styles.pricecov, { marginTop: 10, marginBottom: 0 }]}>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {!isVendorClosed && (
+        <View style={{ marginHorizontal: -20 }}>
+          <ProductMediaCarousel
+            key={`${productid}-${mediaList[0]?.url}`}
+            mediaList={mediaList}
+            backgroundColor={backgroundColor}
+            playingVideoIndex={playingVideoIndex}
+            setPlayingVideoIndex={setPlayingVideoIndex}
+            onImagePress={openImage}
+            closedLabel={isVendorClosed ? t('Ordering Window Closed') : null}
+          />
+        </View>
+        {!isVendorClosed && (
+          <View style={styles.pricecov}>
+            <Text style={styles.maintxt2}>
+              {Currency} {selectedslot?.our_price}
+            </Text>
+            {selectedslot?.other_price ? (
               <>
-                <Text style={styles.maintxt2}>
-                  {Currency} {selectedslot?.our_price}
+                <Text style={styles.oldPrice}>
+                  {Currency} {selectedslot.other_price}
                 </Text>
-                {selectedslot?.other_price && (
-                  <Text
-                    style={[styles.weight, { textDecorationLine: 'line-through' }]}>
-                    {Currency} {selectedslot?.other_price}
-                  </Text>
-                )}
-                {selectedslot?.other_price && (
-                  <Text style={styles.disctxt2}>
-                    {(
-                      ((selectedslot?.other_price - selectedslot?.our_price) /
-                        selectedslot?.other_price) *
+                <Text style={styles.disctxt2}>
+                  {t('{{percent}}% off', {
+                    percent: (
+                      ((selectedslot.other_price - selectedslot.our_price) /
+                        selectedslot.other_price) *
                       100
-                    ).toFixed(0)}
-                    % {t('off')}
-                  </Text>
-                )}
+                    ).toFixed(0),
+                  })}
+                </Text>
               </>
-            )}
+            ) : null}
           </View>
+        )}
+        <View style={styles.actions}>
           {isVendorClosed ? (
             <View>
               <Text style={styles.vendorClosedBtn}>{t('Ordering Window Closed')}</Text>
@@ -767,18 +673,16 @@ const Preview = props => {
                 cartdata();
               }}
             >
-              <Text
-                style={styles.addbtn}
-
-              >
-                {t('ADD')}
-              </Text>
+              <View style={styles.addbtn}>
+                <ShoppingCart size={22} color={Constants.white} />
+                <Text style={styles.addbtnText}>{t('ADD')}</Text>
+              </View>
             </TouchableOpacity>
           )}
         </View>
         <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} style={{ marginTop: 5, display: isVendorClosed ? 'none' : 'flex' }}>
           {!isVendorClosed && productdata?.price_slot &&
-            productdata?.price_slot.length > 0 &&
+            productdata?.price_slot.length > 1 &&
             productdata?.price_slot[0].unit &&
             productdata.price_slot
               .map((item, originalIndex) => ({ item, originalIndex }))
@@ -799,11 +703,11 @@ const Preview = props => {
                       backgroundColor:
                         selectedslot?.our_price === item.our_price
                           ? Constants.white
-                          : Constants.lightgreen,
+                          : backgroundColor,
                       borderColor:
                         selectedslot?.our_price === item.our_price
                           ? Constants.custom_green
-                          : Constants.lightgreen,
+                          : Constants.customgrey3,
                     },
                   ]}
                   key={i}
@@ -814,7 +718,8 @@ const Preview = props => {
                   {item?.other_price && (
                     <ImageBackground
                       source={require('../../Assets/Images/star1.png')}
-                      style={styles.cardimg2}>
+                      // Vietnamese reads "Giảm 34%", so the word goes above the number
+                      style={[styles.cardimg2, i18n.language === 'vi' && { flexDirection: 'column-reverse' }]}>
                       {item?.isFlashSale ? <Text style={styles.offtxt}>
                         Sale
                       </Text>
@@ -849,6 +754,19 @@ const Preview = props => {
                 </TouchableOpacity>
               ))}
         </ScrollView>
+        <FrequentlyBought
+          products={productList}
+          cartdetail={cartdetail}
+          onAdd={cartdata2}
+          onSeeAll={
+            productdata?.category?._id
+              ? () => navigate('CategoryFilter', {
+                item: productdata.category._id,
+                name: productdata.category.name,
+              })
+              : undefined
+          }
+        />
         {productReviews && productReviews.length > 0 && (
           <View style={{ marginTop: 10 }}>
             <Text style={styles.title}>Reviews</Text>
@@ -871,13 +789,17 @@ const Preview = props => {
             </Text>
           </View> */}
         </View>
-        {productdata?.long_description && (
-          <View style={{ marginTop: 10, backgroundColor: Constants.lightgreen, paddingHorizontal: -10 }}>
-            <RenderHTML
-              contentWidth={width}
-              tagsStyles={mixedStyle}
-              source={{ html: productdata?.long_description }}
-            />
+        {(productdata?.long_description || productdata?.short_description) && (
+          <View style={styles.infoCard}>
+            {productdata?.long_description ? (
+              <RenderHTML
+                contentWidth={width - 24}
+                tagsStyles={mixedStyle}
+                source={{ html: productdata.long_description }}
+              />
+            ) : (
+              <Text style={styles.dectitle}>{productdata.short_description}</Text>
+            )}
           </View>
         )}
         {productdata?.disclaimer && (
@@ -917,38 +839,7 @@ const Preview = props => {
           <Text style={styles.dechead}>{t('MANUFACTURER ADDRESS')}</Text>
           <Text style={styles.dectitle}>{productdata?.manufactureradd}</Text>
         </View> */}
-        {/* Frequently bought product */}
-        <Text style={[styles.proddec, { marginTop: 10 }]}>
-          {t('Frequently Bought Products')}
-        </Text>
-        <View style={{ marginTop: 5, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          {productList.map((item, index) => {
-            const cartItem = Array.isArray(cartdetail)
-              ? cartdetail.find(it => it?.productid === item?._id)
-              : undefined;
-
-            return (
-              <View
-                key={item._id || index.toString()}
-                style={[
-                  styles.box2,
-                  { width: '48%' }
-                ]}>
-                <ProductCard
-                  item={item}
-                  cartItem={cartItem}
-                  cartdata={cartdata2}
-                  setcartdetail={setcartdetail}
-                  cartdetail={cartdetail}
-                />
-              </View>
-            );
-          })}
-        </View>
       </ScrollView>
-      <View style={styles.line} />
-
-      <View style={styles.line} />
       {/* {currentproduct && (
         <TouchableOpacity
           style={styles.cartbtn}
@@ -975,21 +866,36 @@ const Preview = props => {
 export default Preview;
 
 const styles = StyleSheet.create({
+  addbtnText: {
+    color: Constants.white,
+    fontSize: 18,
+    fontFamily: FONTS.Bold,
+  },
+  actions: {
+    marginVertical: 12,
+  },
+  oldPrice: {
+    fontSize: 15,
+    color: Constants.black,
+    fontFamily: FONTS.Regular,
+    textDecorationLine: 'line-through',
+  },
+  infoCard: {
+    marginTop: 8,
+    marginHorizontal: -8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: Constants.white,
+  },
   container: {
     flex: 1,
-    backgroundColor: Constants.lightgreen,
-    // padding: 20,
   },
   proname: {
     fontSize: 20,
     color: Constants.black,
     fontFamily: FONTS.Bold,
-    marginVertical: 10,
-    marginLeft: 10,
-    backgroundColor: Constants.lightgreen,
-    flexWrap: 'wrap',
-    flexShrink: 1,
-
+    marginTop: 12,
+    marginBottom: 8,
   },
   weight: {
     fontSize: 14,
@@ -1003,10 +909,14 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.Regular,
   },
   disctxt2: {
-    fontSize: 16,
-    color: Constants.pink,
+    fontSize: 14,
+    color: '#1A8F02',
     fontFamily: FONTS.Medium,
-    alignSelf: 'center',
+    backgroundColor: 'rgba(26,143,2,0.12)',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
   maintxt: {
     fontSize: 16,
@@ -1015,12 +925,9 @@ const styles = StyleSheet.create({
     // textDecorationLine: 'line-through',
   },
   maintxt2: {
-    fontSize: 20,
-    color: Constants.custom_green,
-    // fontFamily: FONTS.Bold,
-    fontWeight: '900',
-    marginLeft: 10
-    // textDecorationLine: 'line-through',
+    fontSize: 26,
+    color: Constants.red,
+    fontFamily: FONTS.Bold,
   },
   box: {
     backgroundColor: Constants.lightgreen,
@@ -1058,37 +965,13 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   addbtn: {
-    backgroundColor: Constants.pink,
-    color: Constants.white,
-    paddingHorizontal: 25,
-    paddingVertical: 7,
-    borderRadius: 25,
-    fontSize: 18,
-    fontFamily: FONTS.Bold,
-    height: 40,
-    // position: 'absolute',
-    // right: 0,
-  },
-  closedOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 15,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: '#1A8F02',
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  closedOverlayText: {
-    backgroundColor: '#DC2626',
-    color: Constants.white,
-    fontSize: 13,
-    fontFamily: FONTS.Bold,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    textAlign: 'center',
+    gap: 10,
+    height: 50,
+    borderRadius: 25,
   },
   vendorClosedBtn: {
     backgroundColor: Constants.customgrey3,
@@ -1115,9 +998,9 @@ const styles = StyleSheet.create({
   },
   pricecov: {
     flexDirection: 'row',
-    marginVertical: 10,
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 12,
   },
   proddec: {
     fontSize: 18,
@@ -1141,7 +1024,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 10,
-    backgroundColor: Constants.lightgreen,
   },
   expirycard: {
     backgroundColor: '#EDEDED',
@@ -1161,12 +1043,11 @@ const styles = StyleSheet.create({
   },
   addcov: {
     flexDirection: 'row',
-    width: 120,
-    height: 40,
-    // borderRadius:10
+    width: '100%',
+    height: 50,
   },
   plus: {
-    backgroundColor: Constants.pink,
+    backgroundColor: '#1A8F02',
     flex: 1,
     textAlign: 'center',
     height: '100%',
@@ -1181,14 +1062,14 @@ const styles = StyleSheet.create({
     color: Constants.black,
     flex: 1,
     textAlign: 'center',
+    textAlignVertical: 'center',
+    lineHeight: 50,
     height: '100%',
-    paddingVertical: '5%',
     fontSize: 20,
-    alignSelf: 'center',
     fontFamily: FONTS.Black,
   },
   plus3: {
-    backgroundColor: Constants.pink,
+    backgroundColor: '#1A8F02',
     flex: 1,
     textAlign: 'center',
     alignSelf: 'center',
@@ -1318,14 +1199,5 @@ const styles = StyleSheet.create({
   overlayText: {
     color: 'white',
     fontWeight: '600',
-  },
-  playButtonOverlay: {
-    position: 'absolute',
-    height: 56,
-    width: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });

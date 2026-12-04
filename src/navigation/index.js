@@ -46,6 +46,7 @@ import CategoryFilter from '../screen/app/CategoryFilter';
 import OrderSuccessScreen from '../screen/app/OrderSuccessScreen';
 import Welcome from '../screen/app/Welcome';
 import BuyItAgain from '../screen/app/BuyItAgain';
+import NewArrivals from '../screen/app/NewArrivals';
 import ExploreHouston from '../screen/app/exploreHouston/ExploreHouston';
 import ExploreHoustonStore from '../screen/app/exploreHouston/ExploreHoustonStore';
 import { Affiliatetab } from './AffiliateTab';
@@ -99,6 +100,7 @@ export default function Navigation(props) {
         <Stack.Screen name="Products" component={Products} />
         <Stack.Screen name="CategoryFilter" component={CategoryFilter} />
         <Stack.Screen name="BuyItAgain" component={BuyItAgain} />
+        <Stack.Screen name="NewArrivals" component={NewArrivals} />
         <Stack.Screen name="ExploreHouston" component={ExploreHouston} />
         <Stack.Screen name="ExploreHoustonStore" component={ExploreHoustonStore} />
         <Stack.Screen name="Account" component={Account} />

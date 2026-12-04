@@ -13,7 +13,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -52,6 +51,7 @@ import { CategoryVisibilityContext } from '../../Assets/Helpers/categoryVisibili
 
 const { width: windowWidth } = Dimensions.get('window');
 const buyItAgainCategory = { _id: 'buy-it-again' };
+const newArrivalsCategory = { _id: 'new-arrivals' };
 
 // Simple component to test font
 const FontTest = () => {
@@ -355,27 +355,18 @@ const Home = () => {
     <>
       <Header />
       {/* <FontTest /> */}
-      <TouchableOpacity
-        style={{
-          backgroundColor: Constants.greennew,
-          paddingBottom: 25,
-          borderBottomLeftRadius: 20,
-          borderBottomRightRadius: 20
-        }}
-        onPress={() => navigate('Searchpage')}
-      >
-        <View
-          style={[styles.inpcov, { height: 45 }]}
-        >
-          <SearchIcon height={20} width={20} />
-          <Text style={{ color: Constants.light_black, marginLeft: 10, fontSize: 18 }}>{t('Search')}</Text>
-          {/* <TextInput
-            style={styles.input}
-            editable={false}
-            placeholder={t('Search')}
-            placeholderTextColor={Constants.light_black}></TextInput> */}
-        </View>
-      </TouchableOpacity>
+      {/* The wrapper colour shows behind the rounded corners, so it matches the page */}
+      <View style={{ backgroundColor }}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.searchArea}
+          onPress={() => navigate('Searchpage')}>
+          <View style={styles.inpcov}>
+            <SearchIcon height={20} width={20} />
+            <Text style={styles.searchText}>{t('Search')}</Text>
+          </View>
+        </TouchableOpacity>
+      </View>
       <FlatList
         data={topsellinglist}
         keyExtractor={(item, index) => item._id || index.toString()}
@@ -463,18 +454,23 @@ const Home = () => {
                 </View>
 
                 <FlatList
-                  data={[buyItAgainCategory, ...(categorylist ?? [])]}
+                  data={[buyItAgainCategory, newArrivalsCategory, ...(categorylist ?? [])]}
                   horizontal={true}
                   keyExtractor={(item, index) => item._id || index.toString()}
                   style={{ width: '100%', gap: 5, marginBottom: 4 }}
                   renderItem={({ item }) => {
                     const isBuyItAgain = item === buyItAgainCategory;
+                    const isNewArrivals = item === newArrivalsCategory;
                     const name = isBuyItAgain
                       ? t('Buy it again')
-                      : i18n.language === 'vi' ? (item.v_name || item.name) : item.name;
+                      : isNewArrivals
+                        ? t('New Arrivals')
+                        : i18n.language === 'vi' ? (item.v_name || item.name) : item.name;
                     const image = isBuyItAgain
                       ? require('../../Assets/Images/BuyItAgain.png')
-                      : item.image ? { uri: item.image } : require('../../Assets/Images/veg.png');
+                      : isNewArrivals
+                        ? require('../../Assets/Images/NewArrival.png')
+                        : item.image ? { uri: item.image } : require('../../Assets/Images/veg.png');
 
                     return (
                       <TouchableOpacity
@@ -482,7 +478,9 @@ const Home = () => {
                         style={styles.categoryTile}
                         onPress={() => isBuyItAgain
                           ? navigate('BuyItAgain')
-                          : navigate('CategoryFilter', { item: item._id, name })
+                          : isNewArrivals
+                            ? navigate('NewArrivals')
+                            : navigate('CategoryFilter', { item: item._id, name })
                         }>
                         <View style={styles.categorycircle}>
                           <Image source={image} style={styles.categoryimg} />
@@ -601,9 +599,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Constants.saffron,
   },
+  searchArea: {
+    backgroundColor: Constants.greennew,
+    paddingBottom: 25,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
   inpcov: {
-    // borderWidth: 1,
-    borderColor: Constants.customgrey,
+    height: 45,
     backgroundColor: Constants.white,
     borderRadius: 20,
     flexDirection: 'row',
@@ -611,14 +614,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginHorizontal: 20,
   },
-  input: {
-    flex: 1,
-    color: Constants.black,
-    fontFamily: FONTS.Medium,
-    fontSize: 16,
-    textAlign: 'left',
-    minHeight: 45,
-    // backgroundColor:Constants.red
+  searchText: {
+    color: Constants.light_black,
+    marginLeft: 10,
+    fontSize: 18,
   },
   btn: {
     height: 40,

@@ -773,19 +773,22 @@ const App = () => {
                                             <AddressContext.Provider value={[locationadd, setlocationadd]}>
                                                 <StripeProvider publishableKey="pk_test_51RJ8vERoENQzVclyyZC2YrXTIvGYvx2V8NR88vGDNjqbpBTaar4lovnanf5Df38kC9rzChaYGNAf3PjwTaHL8plP00QaOyY60A">
                                                     {/* <StripeProvider publishableKey="pk_live_51RGgXqLieGlAHmAUrFrRUpFsMqVkOCXm0xL8NKzseMnVs9eH1oF0ggqzfPXqg6Kl2MBB1FLpMhKKkOKNPc2aHbM1005DSI1QLJ"> */}
-                                                    <SafeAreaView style={styles.container} edges={Platform.OS === 'ios' ? ['left', 'top', 'right'] : ['bottom', 'left', 'right', 'top']}>
+                                                    {/* Outer view paints the status bar area in the header colour */}
+                                                    <SafeAreaView style={styles.statusBarArea} edges={['top']}>
+                                                        <SafeAreaView style={styles.container} edges={Platform.OS === 'ios' ? ['left', 'right'] : ['bottom', 'left', 'right']}>
 
-                                                        <Spinner color={'#fff'} visible={loading} />
-                                                        <StatusBar
-                                                            barStyle='light-content'
-                                                            backgroundColor={Constants.greennew}
-                                                        />
-                                                        {initial !== '' && (
-                                                            <StoreBookmarksProvider token={user?.token}>
-                                                                <Navigation initial={initial} backgroundColor={appBackgroundColor} />
-                                                            </StoreBookmarksProvider>
-                                                        )}
-                                                        <PickupAlertModal />
+                                                            <Spinner color={'#fff'} visible={loading} />
+                                                            <StatusBar
+                                                                barStyle='light-content'
+                                                                backgroundColor={Constants.greennew}
+                                                            />
+                                                            {initial !== '' && (
+                                                                <StoreBookmarksProvider token={user?.token}>
+                                                                    <Navigation initial={initial} backgroundColor={appBackgroundColor} />
+                                                                </StoreBookmarksProvider>
+                                                            )}
+                                                            <PickupAlertModal />
+                                                        </SafeAreaView>
                                                     </SafeAreaView>
                                                 </StripeProvider>
                                             </AddressContext.Provider>
@@ -804,6 +807,10 @@ const App = () => {
 };
 
 const styles = StyleSheet.create({
+    statusBarArea: {
+        flex: 1,
+        backgroundColor: Constants.greennew,
+    },
     container: {
         flex: 1,
         backgroundColor: Constants.lightgreen,

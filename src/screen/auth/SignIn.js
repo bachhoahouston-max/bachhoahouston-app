@@ -249,7 +249,7 @@ const SignIn = props => {
         <View style={newStyles.mainContent}>
           {/* Character Image */}
           <Image
-            source={require('../../Assets/Images/girl1.png')}
+            source={require('../../Assets/Images/girl-welcome.png')}
             style={newStyles.characterImage}
             resizeMode="contain"
           />

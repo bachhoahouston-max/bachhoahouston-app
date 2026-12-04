@@ -25,6 +25,7 @@ import { GetApi } from '../../Assets/Helpers/Service';
 import RenderHTML from 'react-native-render-html';
 import ProductCard from './ProductCard';
 import Toast from 'react-native-toast-message';
+import i18n from 'i18next';
 
 const PosterDetail = props => {
   const productid = props?.route?.params;
@@ -471,7 +472,7 @@ const PosterDetail = props => {
                   {item?.other_price && (
                     <ImageBackground
                       source={require('../../Assets/Images/star1.png')}
-                      style={styles.cardimg2}>
+                      style={[styles.cardimg2, i18n.language === 'vi' && { flexDirection: 'column-reverse' }]}>
                       <Text style={styles.offtxt}>
                         {(
                           ((item?.other_price - item?.our_price) /
@@ -517,12 +518,13 @@ const PosterDetail = props => {
             )}
             {selectedslot?.other_price && (
               <Text style={styles.disctxt2}>
-                {(
-                  ((selectedslot?.other_price - selectedslot?.our_price) /
-                    selectedslot?.other_price) *
-                  100
-                ).toFixed(0)}
-                % {t('off')}
+                {t('{{percent}}% off', {
+                  percent: (
+                    ((selectedslot?.other_price - selectedslot?.our_price) /
+                      selectedslot?.other_price) *
+                    100
+                  ).toFixed(0),
+                })}
               </Text>
             )}
           </View>
