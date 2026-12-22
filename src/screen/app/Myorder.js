@@ -617,7 +617,7 @@ const Myorder = () => {
                     </View>
                   </View>
                   {/* Secret Code */}
-                  {item?.SecretCode && item?.status === 'Preparing' && (
+                  {item?.SecretCode && (item?.status === 'Pending' || item?.status === 'Preparing') && (
                     <View
                       style={{
                         flexDirection: 'column',
@@ -710,107 +710,49 @@ const Myorder = () => {
                     </Text>
                   </Pressable>
                 )} */}
-                  {/* I am here */}
-                  {(() => {
-                    const createdTime = new Date(item.createdAt);
-                    const now = new Date();
-                    const diffInMinutes = (now - createdTime) / (1000 * 60);
+                  {/* Cancel (first 15 minutes) and "I'm here" (pickup orders, no waiting) */}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      justifyContent: 'flex-end',
+                      gap: 8,
+                    }}>
+                    {item?.status === 'Pending' &&
+                      (new Date() - new Date(item.createdAt)) / (1000 * 60) <= 15 && (
+                        <Pressable
+                          onPress={() => cancelOrder(item._id)}
+                          style={({ pressed }) => [
+                            styles.orderAction,
+                            { backgroundColor: pressed ? '#b91c1c' : '#dc2626' },
+                          ]}>
+                          <Text style={styles.orderActionText}>{t('Cancel Order')}</Text>
+                        </Pressable>
+                      )}
 
-                    return (
-                      item?.status === "Pending" && diffInMinutes <= 15
-                    );
-                  })() ? (
-                    <Pressable
-                      onPress={() => cancelOrder(item._id)}
-                      style={({ pressed }) => [
-                        {
-                          backgroundColor: pressed ? '#b91c1c' : '#dc2626',
-                          paddingVertical: 8,
-                          paddingHorizontal: 16,
-                          borderRadius: 6,
-                        },
-                      ]}>
-                      <Text
-                        style={{
-                          color: 'white',
-                          fontSize: 14,
-                          fontWeight: '500',
-                        }}>
-                        {t('Cancel Order')}
-                      </Text>
-                    </Pressable>
-                  ) : item?.status === 'Cancel' ? null : (
-                    <View>
-                      {item?.status === 'Preparing' &&
-                        (item?.isDriveUp || item?.isOrderPickup) &&
-                        // item?.createdAt &&
-                        // new Date() - new Date(item?.createdAt) >=
-                        // 30 * 60 * 1000 && 
-                        (
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              flexWrap: 'wrap',
-                              justifyContent: 'flex-end',
-                              gap: 8,
-                            }}>
-                            {item?.isDriveUp && (
-                              <Pressable
-                                onPress={() => {
-                                  setId(item?._id);
-                                  setModalVisible(true);
-                                }}
-                                style={({ pressed }) => [
-                                  {
-                                    backgroundColor: pressed
-                                      ? '#b45309'
-                                      : Constants.saffron,
-                                    paddingVertical: 8,
-                                    paddingHorizontal: 16,
-                                    borderRadius: 6,
-                                    marginRight: 8,
-                                  },
-                                ]}>
-                                <Text
-                                  style={{
-                                    color: 'white',
-                                    fontSize: 14,
-                                    fontWeight: '500',
-                                  }}>
-                                  {item?.parkingNo
-                                    ? t('Update Parking Spot')
-                                    : t("I'm here")}
-                                </Text>
-                              </Pressable>
-                            )}
-
-                            {item?.isOrderPickup && !item?.SecretCode && (
-                              <Pressable
-                                onPress={() => getSecrectCode(item?._id)}
-                                style={({ pressed }) => [
-                                  {
-                                    backgroundColor: pressed
-                                      ? '#b45309'
-                                      : Constants.saffron,
-                                    paddingVertical: 8,
-                                    paddingHorizontal: 16,
-                                    borderRadius: 6,
-                                  },
-                                ]}>
-                                <Text
-                                  style={{
-                                    color: 'white',
-                                    fontSize: 14,
-                                    fontWeight: '500',
-                                  }}>
-                                  {t("I'm here")}
-                                </Text>
-                              </Pressable>
-                            )}
-                          </View>
-                        )}
-                    </View>
-                  )}
+                    {(item?.status === 'Pending' || item?.status === 'Preparing') &&
+                      (item?.isDriveUp || (item?.isOrderPickup && !item?.SecretCode)) && (
+                        <Pressable
+                          onPress={() => {
+                            if (item?.isDriveUp) {
+                              setId(item?._id);
+                              setModalVisible(true);
+                            } else {
+                              getSecrectCode(item?._id);
+                            }
+                          }}
+                          style={({ pressed }) => [
+                            styles.orderAction,
+                            { backgroundColor: pressed ? '#b45309' : Constants.saffron },
+                          ]}>
+                          <Text style={styles.orderActionText}>
+                            {item?.isDriveUp && item?.parkingNo
+                              ? t('Update Parking Spot')
+                              : t("I'm here")}
+                          </Text>
+                        </Pressable>
+                      )}
+                  </View>
 
                   {item?.status === 'Completed' &&
                     item?.deliveredAt &&
@@ -1206,6 +1148,16 @@ const Myorder = () => {
 export default Myorder;
 
 const styles = StyleSheet.create({
+  orderAction: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 6,
+  },
+  orderActionText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '500',
+  },
   container: {
     flex: 1,
     backgroundColor: Constants.white,

@@ -38,6 +38,7 @@ import { AppBackgroundContext, CartContext, LoadContext, ToastContext, UserConte
 import Header from '../../Assets/Component/Header';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SwiperFlatList from 'react-native-swiper-flatlist';
+import { Store, Truck, Package } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import ProductCard from './ProductCard';
 import Sale from '../../Assets/Component/Sale';
@@ -45,8 +46,9 @@ import ComboCard from '../../Assets/Component/ComboCard';
 import { useFocusEffect } from '@react-navigation/native';
 import { ActivityIndicator } from 'react-native-paper';
 import i18n from '../../../i18n';
-import ExploreHoustonBanner from './exploreHouston/ExploreHoustonBanner';
 import { isExploreHoustonVisible } from './exploreHouston/storeDirectory';
+import CommunityModules from './houstonsVoice/CommunityModules';
+import { isHoustonsVoiceVisible } from './houstonsVoice/houstonsVoiceApi';
 import { CategoryVisibilityContext } from '../../Assets/Helpers/categoryVisibility';
 
 const { width: windowWidth } = Dimensions.get('window');
@@ -86,10 +88,14 @@ const Home = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [topsellinglist, settopsellinglist] = useState([]);
   const [combolist, setcombolist] = useState([]);
-  const [page, setPage] = useState(1);
+  // Pagination lives in refs so a reload to page 1 can never leave a stale page number
+  const pageRef = React.useRef(1);
+  const fetchIdRef = React.useRef(0);
+  const fetchingMoreRef = React.useRef(false);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showExploreHouston, setShowExploreHouston] = useState(false);
+  const [showHoustonsVoice, setShowHoustonsVoice] = useState(false);
   // const dumydata = [
   //   {
   //     name: 'Tata Salt',
@@ -165,7 +171,11 @@ const Home = () => {
     const refreshVisibility = async () => {
       const currentRequest = ++requestNumber;
       const visible = await isExploreHoustonVisible().catch(() => false);
-      if (currentRequest === requestNumber) setShowExploreHouston(visible);
+      const voiceVisible = await isHoustonsVoiceVisible().catch(() => false);
+      if (currentRequest === requestNumber) {
+        setShowExploreHouston(visible);
+        setShowHoustonsVoice(voiceVisible);
+      }
     };
 
     refreshVisibility();
@@ -222,14 +232,26 @@ const Home = () => {
       setLoadingMore(true);
     }
 
+    // A fresh load (page 1) invalidates anything still in flight
+    if (!append) {
+      pageRef.current = 1;
+      fetchingMoreRef.current = false;
+    }
+    const fetchId = ++fetchIdRef.current;
+
     GetApi(`getTopSoldProduct?limit=12&page=${pageNum}`, {}).then(
       async res => {
+        if (fetchId !== fetchIdRef.current) return; // stale response, would break the order
+        fetchingMoreRef.current = false;
         setLoading(false);
         setLoadingMore(false);
-        console.log(res);
         if (res.status) {
           if (append) {
-            settopsellinglist(prev => [...prev, ...res.data]);
+            pageRef.current = pageNum;
+            settopsellinglist(prev => {
+              const seen = new Set(prev.map(p => p._id));
+              return [...prev, ...res.data.filter(p => !seen.has(p._id))];
+            });
           } else {
             settopsellinglist(res.data);
           }
@@ -245,6 +267,8 @@ const Home = () => {
         }
       },
       err => {
+        if (fetchId !== fetchIdRef.current) return;
+        fetchingMoreRef.current = false;
         setLoading(false);
         setLoadingMore(false);
         setHasMore(false);
@@ -353,31 +377,17 @@ const Home = () => {
   const width2 = Dimensions.get('window').width - 30;
   return (
     <>
-      <Header />
-      {/* <FontTest /> */}
-      {/* The wrapper colour shows behind the rounded corners, so it matches the page */}
-      <View style={{ backgroundColor }}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.searchArea}
-          onPress={() => navigate('Searchpage')}>
-          <View style={styles.inpcov}>
-            <SearchIcon height={20} width={20} />
-            <Text style={styles.searchText}>{t('Search')}</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
+      <Header inlineSearch />
       <FlatList
         data={topsellinglist}
         keyExtractor={(item, index) => item._id || index.toString()}
         showsVerticalScrollIndicator={false}
         numColumns={2}
-        columnWrapperStyle={{ paddingHorizontal: 14, gap: 14 }}
+        columnWrapperStyle={{ paddingHorizontal: 7, gap: 7 }}
         onEndReached={() => {
-          if (hasMore && !loadingMore) {
-            const nextPage = page + 1;
-            setPage(nextPage);
-            getTopSoldProduct(nextPage, true);
+          if (hasMore && !loadingMore && !fetchingMoreRef.current && topsellinglist.length > 0) {
+            fetchingMoreRef.current = true;
+            getTopSoldProduct(pageRef.current + 1, true);
           }
         }}
         onEndReachedThreshold={0.5}
@@ -399,7 +409,7 @@ const Home = () => {
             </LinearGradient> */}
 
             {/* Carousel */}
-            <View style={{ marginTop: 20, marginBottom: 4, overflow: 'hidden' }}>
+            <View style={{ marginTop: 6, marginBottom: 0, overflow: 'hidden' }}>
               <SwiperFlatList
                 autoplay
                 autoplayDelay={2}
@@ -432,27 +442,24 @@ const Home = () => {
               />
             </View>
 
-
+            {/* Pickup / delivery / shipping strip, same as the website */}
+            <View style={styles.serviceStrip}>
+              {[
+                { label: 'Pickup at Store', Icon: Store },
+                { label: 'Home Delivery', Icon: Truck },
+                { label: 'Ship It', Icon: Package },
+              ].map(({ label, Icon }, i) => (
+                <View key={label} style={[styles.serviceItem, i > 0 && styles.serviceDivider]}>
+                  <Icon size={26} color="#464428" strokeWidth={1.8} />
+                  <Text style={styles.serviceTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {t(label)}
+                  </Text>
+                </View>
+              ))}
+            </View>
 
             {categoriesVisible && (
               <>
-                <View style={[styles.covline, styles.categoryHeading]}>
-                  <Text style={styles.categorytxt}>
-                    {t('Explore By Categories')}
-                  </Text>
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row' }}
-                    onPress={() => navigate('CategoryFilter', { item: 'All', name: 'All Categories' })}>
-                    <Text style={styles.seealltxt}>{t('See all')}</Text>
-                    {/* <RightarrowIcon
-                      height={17}
-                      width={17}
-                      style={{ alignSelf: 'center' }}
-                      color={'#2E7D32'}
-                    /> */}
-                  </TouchableOpacity>
-                </View>
-
                 <FlatList
                   data={[buyItAgainCategory, newArrivalsCategory, ...(categorylist ?? [])]}
                   horizontal={true}
@@ -492,9 +499,12 @@ const Home = () => {
                 />
               </>
             )}
-            {showExploreHouston && (
-              <ExploreHoustonBanner onPress={() => navigate('ExploreHouston')} />
-            )}
+            <CommunityModules
+              showExplore={showExploreHouston}
+              showVoice={showHoustonsVoice}
+              onExplore={() => navigate('ExploreHouston')}
+              onVoice={() => navigate('HoustonsVoice')}
+            />
             {combolist.length > 0 ? (
               <FlatList
                 data={combolist}
@@ -588,6 +598,27 @@ const Home = () => {
 export default Home;
 
 const styles = StyleSheet.create({
+  serviceStrip: {
+    flexDirection: 'row',
+    marginHorizontal: 12,
+    marginTop: 0,
+    marginBottom: 6,
+    backgroundColor: '#fdfcf8',
+    borderWidth: 2,
+    borderColor: '#e0d8cc',
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  serviceItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+  },
+  serviceDivider: { borderLeftWidth: 2, borderLeftColor: '#e0d8cc' },
+  serviceTxt: { fontSize: 12, fontFamily: FONTS.Bold, color: '#464428', textAlign: 'center' },
   comboPage: {
     paddingHorizontal: 16,
     paddingBottom: 6,
@@ -654,7 +685,7 @@ const styles = StyleSheet.create({
   box: {
     flex: 1,
     marginHorizontal: 0,
-    marginBottom: 10,
+    marginBottom: 5,
 
     shadowOpacity: 0.1,
     shadowRadius: 4,

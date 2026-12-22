@@ -20,7 +20,7 @@ import moment from 'moment';
 import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DatePickerModal } from 'react-native-paper-dates';
-import { Upload, Calendar, ChevronRight, Camera, CheckCircle2, Pencil, Store, ReceiptText } from 'lucide-react-native';
+import { Upload, Calendar, ChevronRight, Camera, CheckCircle2, Pencil, Store, ReceiptText, Gift, UserRound } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { AppBackgroundContext, CartContext, LoadContext, UserContext } from '../../../App';
 import { ApiFormData, GetApi, Post } from '../../Assets/Helpers/Service';
@@ -41,9 +41,9 @@ import {
 } from '../../Assets/Helpers/rewardCart';
 
 const TABS = [
-  { key: 'redeem', label: 'Redeem' },
-  { key: 'status', label: 'My Status' },
-  { key: 'upload', label: 'Upload' },
+  { key: 'redeem', label: 'Redeem', Icon: Gift },
+  { key: 'status', label: 'My Status', Icon: UserRound },
+  { key: 'upload', label: 'Upload Receipt', Icon: Upload },
 ];
 
 const C = {
@@ -219,12 +219,23 @@ const Rewards = () => {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, backgroundColor }}>
         {/* Tabs */}
         <View style={styles.tabs}>
-          {TABS.map(x => (
-            <TouchableOpacity key={x.key} style={styles.tabBtn} onPress={() => setTab(x.key)}>
-              <Text style={[styles.tabTxt, tab === x.key && styles.tabTxtActive]}>{t(x.label)}</Text>
-              <View style={[styles.tabLine, tab === x.key && { backgroundColor: C.green }]} />
-            </TouchableOpacity>
-          ))}
+          {TABS.map(x => {
+            const active = tab === x.key;
+            return (
+              <TouchableOpacity
+                key={x.key}
+                activeOpacity={0.85}
+                style={[styles.tabBtn, x.key === 'upload' && { flex: 1.4 }, active && styles.tabBtnActive]}
+                onPress={() => setTab(x.key)}>
+                <x.Icon size={16} color={active ? '#fff' : C.green} strokeWidth={2} />
+                <Text
+                  style={[styles.tabTxt, active && styles.tabTxtActive]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}>{t(x.label)}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Points header */}
@@ -963,11 +974,30 @@ export default Rewards;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
-  tabs: { flexDirection: 'row', paddingTop: 14 },
-  tabBtn: { flex: 1, alignItems: 'center' },
-  tabTxt: { fontFamily: FONTS.Medium, fontSize: 15, color: C.grey },
-  tabTxtActive: { fontFamily: FONTS.SemiBold, color: C.green },
-  tabLine: { marginTop: 6, height: 3, width: 80, borderRadius: 2, backgroundColor: 'transparent' },
+  tabs: { flexDirection: 'row', gap: 8, paddingTop: 14, paddingBottom: 10, paddingHorizontal: 12 },
+  tabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minWidth: 0,
+    paddingHorizontal: 8,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: C.border,
+    borderBottomWidth: 3,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 6,
+  },
+  tabBtnActive: { backgroundColor: C.green, borderColor: C.green },
+  tabTxt: { flexShrink: 1, fontFamily: FONTS.SemiBold, fontSize: 13, color: C.green },
+  tabTxtActive: { color: '#fff' },
   header: {
     alignItems: 'center',
     marginTop: 16,

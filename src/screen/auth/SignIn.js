@@ -123,7 +123,9 @@ const SignIn = props => {
           await AsyncStorage.setItem('userDetail', JSON.stringify(res.data));
           await AsyncStorage.setItem('authDetails', JSON.stringify(data));
           setuser(res.data);
-          if (res.data.type === 'SELLER') {
+          if (res.data.mustChangePassword) {
+            reset('SetNewPassword');
+          } else if (res.data.type === 'SELLER') {
             setLoading(false);
             if (res.data.status === 'Verified') {
               reset('Vendortab');

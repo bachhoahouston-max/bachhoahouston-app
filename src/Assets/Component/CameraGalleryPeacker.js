@@ -14,6 +14,7 @@ import { check, PERMISSIONS, RESULTS, request, requestMultiple } from 'react-nat
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 // import ImagePicker from 'react-native-image-picker';
 import Constants from '../Helpers/constant';
+import { Camera, Images, ChevronRight, X } from 'lucide-react-native';
 
 const CameraGalleryPeacker = (props) => {
   // useEffect(() => {
@@ -210,6 +211,42 @@ const CameraGalleryPeacker = (props) => {
   };
 
 
+  const GREEN = '#2E7D32';
+  const LIGHT_GREEN = '#EAF5EC';
+
+  const Option = ({ icon, title, subtitle, onPress, highlighted }) => (
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderWidth: 1.5,
+        borderColor: GREEN,
+        backgroundColor: highlighted ? LIGHT_GREEN : '#FFFFFF',
+        borderRadius: 16,
+        paddingVertical: 16,
+        paddingHorizontal: 16,
+        marginBottom: 14,
+      }}>
+      <View style={{ width: 44, alignItems: 'center', justifyContent: 'center' }}>
+        {icon}
+      </View>
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <Text style={{ color: highlighted ? GREEN : '#111111', fontSize: 18, fontWeight: '700' }}>
+          {title}
+        </Text>
+        <Text style={{ color: '#555555', fontSize: 14, marginTop: 2 }}>{subtitle}</Text>
+      </View>
+      <ChevronRight size={22} color={GREEN} />
+    </TouchableOpacity>
+  );
+
+  const close = () => {
+    props?.cancel();
+    props.refs.current?.hide();
+  };
+
   return (
     <ActionSheet
       ref={props.refs}
@@ -217,82 +254,60 @@ const CameraGalleryPeacker = (props) => {
       onNavigateBack={() => {
         props.cancel()
       }}
-      containerStyle={{ backgroundColor: props.backgroundColor }}>
-      <View style={{ paddingHorizontal: 20, paddingVertical: 30 }}>
-        <View style={{ marginLeft: 10 }}>
+      containerStyle={{
+        backgroundColor: props.backgroundColor || '#FFFFFF',
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+      }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 24, paddingBottom: 30 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}>
           <Text
             style={{
               color: props?.headerColor || Constants.black,
-              fontSize: 20,
+              fontSize: 24,
               fontWeight: '700',
-              marginBottom: 20,
             }}>
-            Choose your photo
+            Upload a photo
           </Text>
+          <TouchableOpacity onPress={close} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <X size={24} color="#333333" />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          style={{ flexDirection: 'row', width: '100%' }}
-          onPress={() => {
-            requestMediaPermission(launchCameras);
-            // launchCameras();
+        <Text style={{ color: '#555555', fontSize: 16, marginTop: 8, marginBottom: 20 }}>
+          Select an option below to add your photo.
+        </Text>
 
-            // props.refs.current?.hide();
-          }}>
-          <View style={{ marginLeft: 10 }}>
-            <Text
-              style={{
-                color: props?.titleColor || Constants.black,
-                fontSize: 18,
-                fontWeight: '500',
-                opacity: 0.7,
-              }}>
-              Take a Picture
-            </Text>
-          </View>
-        </TouchableOpacity>
+        <Option
+          highlighted
+          icon={<Camera size={30} color={GREEN} />}
+          title="Take a Photo"
+          subtitle="Open your camera"
+          onPress={() => requestMediaPermission(launchCameras)}
+        />
 
-        {props.hidegallaryoption ? null : <TouchableOpacity
-          style={{ flexDirection: 'row', marginTop: 10 }}
-          onPress={() => {
-            requestMediaPermission(launchImageLibrarys);
-            // launchImageLibrarys();
-            // props.refs.current?.hide();
-          }}>
-          <View style={{ marginLeft: 10 }}>
-            <Text
-              style={{
-                color: props?.titleColor || Constants.black,
-                fontSize: 18,
-                fontWeight: '500',
-                opacity: 0.7,
-              }}>
-              Choose from gallery
-            </Text>
-          </View>
-        </TouchableOpacity>}
+        {props.hidegallaryoption ? null : (
+          <Option
+            icon={<Images size={30} color={GREEN} />}
+            title="Choose from Gallery"
+            subtitle="Select an existing photo"
+            onPress={() => requestMediaPermission(launchImageLibrarys)}
+          />
+        )}
 
-        <TouchableOpacity
-          style={{
-            flexDirection: 'row',
-            marginTop: 20,
-            alignItems: 'flex-end',
-          }}
-          onPress={() => {
-            props?.cancel()
-            props.refs.current?.hide();
-          }}>
-          <View style={{ marginLeft: 10, width: '100%' }}>
-            <Text
-              style={{
-                color: props?.cancelButtonColor || Constants.black,
-                fontSize: 18,
-                fontWeight: '500',
-                textAlign: 'right',
-                marginRight: 20,
-              }}>
-              CANCEL
-            </Text>
-          </View>
+        <TouchableOpacity onPress={close} style={{ alignItems: 'center', paddingVertical: 10 }}>
+          <Text
+            style={{
+              color: props?.cancelButtonColor || '#555555',
+              fontSize: 18,
+              fontWeight: '500',
+            }}>
+            Cancel
+          </Text>
         </TouchableOpacity>
       </View>
     </ActionSheet>

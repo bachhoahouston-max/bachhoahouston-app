@@ -5,6 +5,7 @@ import { navigationRef } from '../../navigationRef';
 import { TabNav } from './TabScreen';
 import SignUp from '../screen/auth/SignUp';
 import ForgotPassword from '../screen/auth/ForgotPassword';
+import SetNewPassword from '../screen/auth/SetNewPassword';
 import Preview from '../screen/app/Preview';
 import Products from '../screen/app/Products';
 import Account from '../screen/app/Account';
@@ -49,6 +50,7 @@ import BuyItAgain from '../screen/app/BuyItAgain';
 import NewArrivals from '../screen/app/NewArrivals';
 import ExploreHouston from '../screen/app/exploreHouston/ExploreHouston';
 import ExploreHoustonStore from '../screen/app/exploreHouston/ExploreHoustonStore';
+import HoustonsVoice from '../screen/app/houstonsVoice/HoustonsVoice';
 import { Affiliatetab } from './AffiliateTab';
 import Constants from '../Assets/Helpers/constant';
 
@@ -96,6 +98,11 @@ export default function Navigation(props) {
         <Stack.Screen name="Drivertab" component={Drivertab} />
         <Stack.Screen name="Employeetab" component={Employeetab} />
         <Stack.Screen name="Auth" component={AuthNavigate} />
+        <Stack.Screen
+          name="SetNewPassword"
+          component={SetNewPassword}
+          options={{ gestureEnabled: false }}
+        />
         <Stack.Screen name="Preview" component={Preview} />
         <Stack.Screen name="Products" component={Products} />
         <Stack.Screen name="CategoryFilter" component={CategoryFilter} />
@@ -103,6 +110,7 @@ export default function Navigation(props) {
         <Stack.Screen name="NewArrivals" component={NewArrivals} />
         <Stack.Screen name="ExploreHouston" component={ExploreHouston} />
         <Stack.Screen name="ExploreHoustonStore" component={ExploreHoustonStore} />
+        <Stack.Screen name="HoustonsVoice" component={HoustonsVoice} />
         <Stack.Screen name="Account" component={Account} />
         <Stack.Screen name="Affiliation" component={Affiliatetab} />
         <Stack.Screen name="Profile" component={Profile} />

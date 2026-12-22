@@ -20,6 +20,7 @@ import i18n from 'i18next';
 import AlarmBadge from '../../Assets/Component/AlarmBadge';
 import { GetApi } from '../../Assets/Helpers/Service';
 import { ToastContext } from '../../../App';
+import useButtonColors from '../../Assets/Helpers/useButtonColors';
 
 const ProductCard = ({
   item,
@@ -32,6 +33,7 @@ const ProductCard = ({
   saleVarient = {}
 }) => {
   const { t } = useTranslation();
+  const { buttonColor, buttonIconColor, priceColor, priceBackgroundColor } = useButtonColors();
   if (!item) {
     return null;
   }
@@ -56,6 +58,14 @@ const ProductCard = ({
     }
   };
 
+  const closeBtnQty = item.Quantity <= 0;
+  // Sale cards stack the stepper top/bottom; normal cards keep it left/right
+  const isSale = salePrice !== null;
+  const verticalStepper = isSale && !!cartItem && !isVendorClosed && !closeBtnQty;
+  const slot = item?.price_slot?.[0];
+  const showOriginal =
+    salePrice === null && Number(slot?.other_price) > Number(slot?.our_price || 0);
+
   return (
     <Pressable
       disabled={item.Quantity <= 0}
@@ -68,8 +78,14 @@ const ProductCard = ({
         </View>
       )}
 
-      <View style={{ position: 'relative', width: '100%', overflow: 'visible' }}>
+      {/* Category badge, as on the website */}
+      {!!item?.categoryName && !(currentSale && currentSale?.status !== 'expired') && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText} numberOfLines={1}>{item.categoryName}</Text>
+        </View>
+      )}
 
+      <View style={styles.imgWrap}>
         <Image
           source={{
             uri: item?.varients?.[0]?.image?.[0] || '',
@@ -83,74 +99,35 @@ const ProductCard = ({
             <Text style={styles.closedOverlayText}>{t('Ordering Window Closed')}</Text>
           </View>
         )}
-
-        {/* {currentSale && currentSale?.status !== 'expired' && (
-          <View
-            style={{
-              position: 'absolute',
-              bottom: -20,
-              left: -4,
-              backgroundColor: '#E8F5E9',
-              paddingHorizontal: 5,
-              paddingVertical: 6,
-              borderRadius: 8,
-            }}>
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '600',
-                color: '#2E7D32',
-                marginBottom: 2,
-              }}>
-              {currentSale?.status === 'active'
-                ? 'Sale ends in'
-                : 'Sale starts in'}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 2, alignItems: 'center' }}>
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#2E7D32' }}>
-                {currentSale?.days || 0}d
-              </Text>
-              <Text style={{ fontSize: 11, color: '#2E7D32' }}>:</Text>
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#2E7D32' }}>
-                {currentSale?.hours || 0}h
-              </Text>
-              <Text style={{ fontSize: 11, color: '#2E7D32' }}>:</Text>
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#2E7D32' }}>
-                {currentSale?.minutes || 0}m
-              </Text>
-              <Text style={{ fontSize: 11, color: '#2E7D32' }}>:</Text>
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#2E7D32' }}>
-                {currentSale?.seconds || 0}s
-              </Text>
-            </View>
-          </View>
-        )} */}
       </View>
 
       <View style={styles.cardContent}>
-        <View style={styles.cardContent2}>
-          <View
-            style={{
-              flexShrink: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-            }}>
-            {/* {!isVendorClosed && item?.price_slot?.[0]?.other_price && (
-              <Text style={[styles.maintxt, { fontFamily: FONTS.Bold, color: '#E53935' }]}>
-                {`${Currency} `}
-                {item.price_slot[0].other_price || ''}
-              </Text>
-            )} */}
+        <Text style={[styles.proname, verticalStepper && { paddingRight: 44 }]} numberOfLines={2}>
+          {i18n.language === 'vi' ? (item?.vietnamiesName || item?.name) : item?.name}
+        </Text>
 
+        {!isVendorClosed && item?.Quantity > 0 && item?.Quantity < 5 && (
+          <Text style={[styles.lowStock, verticalStepper && { marginRight: 44 }]}>
+            {t('Only {{count}} left in stock', { count: item.Quantity })}
+          </Text>
+        )}
+
+        <View style={styles.bottomRow}>
+          <View style={[styles.priceCol, verticalStepper && { paddingRight: 44 }]}>
             {isVendorClosed ? null : (
               <>
                 {(salePrice !== null
                   ? !!salePrice
                   : !!item?.price_slot?.[0]?.our_price) && (
                     <Text style={[styles.disctxt, {
-                      color: salePrice !== null ? '#FF0000' : '#E53935',
-                      fontFamily: FONTS.Bold
+                      color: priceColor,
+                      fontFamily: FONTS.Bold,
+                      fontSize: 17,
+                    }, !!priceBackgroundColor && {
+                      backgroundColor: priceBackgroundColor,
+                      paddingHorizontal: 6,
+                      borderRadius: 8,
+                      overflow: 'hidden',
                     }]}>
                       {`${Currency} `}
                       {salePrice !== null
@@ -159,8 +136,15 @@ const ProductCard = ({
                     </Text>
                   )}
 
+                {showOriginal && (
+                  <Text style={[styles.maintxt, { color: '#9CA3AF' }]}>
+                    {`${Currency} `}
+                    {Number(slot.other_price).toFixed(2)}
+                  </Text>
+                )}
+
                 {salePrice !== null && (
-                  <Text style={[styles.maintxt, { fontFamily: FONTS.Bold, color: '#6A7282' }]}>
+                  <Text style={[styles.maintxt, { fontFamily: FONTS.Bold, color: '#9CA3AF' }]}>
                     {`${Currency} `}
                     {saleVarient?.our_price || ''}
                   </Text>
@@ -175,19 +159,19 @@ const ProductCard = ({
             )}
           </View>
 
-          <View>
+          <View style={[styles.actionCol, verticalStepper && styles.actionColFloat]}>
             {isVendorClosed ? (
               <View style={styles.unavailablePill}>
                 <Text style={styles.unavailablePillText}>{t('Ordering Window Closed')}</Text>
               </View>
+            ) : closeBtnQty ? (
+              <View style={styles.unavailablePill}>
+                <Text style={styles.unavailablePillText}>{t('Out of Stock')}</Text>
+              </View>
             ) : cartItem ? (
-              <View
-                style={[
-                  styles.addcov,
-                  { width: 90, height: 30, alignItems: 'center' },
-                ]}>
+              <View style={[styles.addcov, isSale && styles.addcovVertical]}>
                 <TouchableOpacity
-                  style={styles.minus}
+                  style={[styles.minus, { backgroundColor: buttonColor }]}
                   onPress={() => {
                     const updatedCart = cartdetail
                       .map(_i =>
@@ -203,13 +187,13 @@ const ProductCard = ({
                       JSON.stringify(updatedCart),
                     );
                   }}>
-                  <MinusIcon color={Constants.white} height={16} width={16} />
+                  <MinusIcon color={buttonIconColor} height={16} width={16} />
                 </TouchableOpacity>
 
                 <Text style={styles.qtyText}>{cartItem.qty}</Text>
 
                 <TouchableOpacity
-                  style={styles.plus3}
+                  style={[styles.plus3, { backgroundColor: buttonColor }]}
                   onPress={async () => {
                     const existingCartItem = cartdetail.find((cartItem) => cartItem.productid === item._id && (cartItem.priceSlotIndex ?? 0) === 0);
                     console.log('Existing cart item:', existingCartItem);
@@ -237,13 +221,13 @@ const ProductCard = ({
                       JSON.stringify(updatedCart),
                     );
                   }}>
-                  <Plus2Icon color={Constants.white} height={16} width={16} />
+                  <Plus2Icon color={buttonIconColor} height={16} width={16} />
                 </TouchableOpacity>
               </View>
             ) : (
               <TouchableOpacity
                 disabled={item.Quantity <= 0}
-                style={styles.pluscov}
+                style={[styles.pluscov, { backgroundColor: buttonColor }]}
                 onPress={async () => {
                   // const itemQuantity = Number(item?.Quantity ?? 0);
                   const quantityResult = await checkQuantity(item);
@@ -277,24 +261,10 @@ const ProductCard = ({
 
                   console.log('Added to cart', cartdata);
                 }}>
-                {item.Quantity <= 0 && <Text style={{ color: Constants.white, fontWeight: '700', fontSize: 16, paddingHorizontal: 10 }}>Out of stock</Text>}
-                {item.Quantity > 0 && <PlusIcon height={20} width={20} color="#fff" />}
+                {item.Quantity > 0 && <PlusIcon height={22} width={22} color={buttonIconColor} />}
               </TouchableOpacity>
             )}
           </View>
-        </View>
-
-        {!isVendorClosed && item?.Quantity > 0 && item?.Quantity < 5 && (
-          <Text style={styles.lowStock}>
-            {t('Only {{count}} left in stock', { count: item.Quantity })}
-          </Text>
-        )}
-        <View style={{ width: '100%', alignItems: 'center' }}>
-          <Text
-            style={[styles.proname, { width: '100%', textAlign: 'center', textAlignVertical: 'center' }]}
-            numberOfLines={2}>
-            {i18n.language === 'vi' ? (item?.vietnamiesName || item?.name) : item?.name}
-          </Text>
         </View>
       </View>
     </Pressable>
@@ -306,26 +276,35 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     flexDirection: 'column',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 12,
+    alignItems: 'stretch',
+    borderRadius: 16,
+    overflow: 'hidden',
     backgroundColor: Constants.white,
-    shadowColor: Constants.black,
     position: 'relative',
     minHeight: 220,
-    padding: 8,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
     borderWidth: 1,
-    borderColor: Constants.customgrey3,
-    shadowRadius: 3.84,
+    borderColor: '#E5E7EB',
+    shadowColor: Constants.black,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
   },
+  badge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    zIndex: 10,
+    maxWidth: '70%',
+    backgroundColor: '#DCFCE7',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  badgeText: { color: '#15803D', fontSize: 11, fontFamily: FONTS.SemiBold },
+  imgWrap: { marginHorizontal: 8, marginTop: 34, height: 180, position: 'relative' },
   cardimg: {
-    height: 200,
+    height: 180,
     width: '100%',
     borderRadius: 12,
   },
@@ -334,7 +313,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 200,
+    bottom: 0,
     borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'center',
@@ -365,30 +344,52 @@ const styles = StyleSheet.create({
   cardContent: {
     flex: 1,
     flexDirection: 'column',
-    paddingHorizontal: 0,
-    paddingBottom: 0,
-    paddingTop: 5,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    paddingTop: 4,
     width: '100%',
   },
-  cardContent2: {
-    flex: 1,
+  bottomRow: {
+    position: 'relative',
+    marginTop: 'auto',
+    paddingTop: 8,
+    minHeight: 52,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',  // Changed from 'center' to 'flex-start'
-    marginTop: 5,
+    alignItems: 'flex-end',
   },
+  // Leave room on the right for the add button / vertical stepper
+  priceCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 8,
+    paddingBottom: 4,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    gap: 6,
+  },
+  actionCol: { flexShrink: 0 },
+  // Vertical stepper floats over the card's right edge so it adds no height
+  actionColFloat: { position: 'absolute', right: 0, bottom: 0, zIndex: 10 },
   proname: {
-    textAlign: 'center',
-    alignSelf: 'stretch',
-    fontSize: 13,
-    color: '#14532D',
-    fontFamily: FONTS.SemiBold,
+    textAlign: 'left',
+    fontSize: 15,
+    lineHeight: 20,
+    minHeight: 40,
+    color: '#111827',
+    fontFamily: FONTS.Bold,
   },
   lowStock: {
+    alignSelf: 'flex-start',
     fontSize: 12,
     color: '#DC2626',
-    fontFamily: FONTS.Bold,
-    marginTop: 2,
+    backgroundColor: '#FEF2F2',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    overflow: 'hidden',
+    fontFamily: FONTS.SemiBold,
+    marginTop: 4,
   },
   weight: {
     fontSize: 14,
@@ -414,58 +415,52 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   pluscov: {
-    position: 'absolute',
-    bottom: 5,
-    right: -6,
-    minWidth: 40,
-    minHeight: 40,
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: 12,
     backgroundColor: '#2E7D32',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
   },
   addcov: {
-    position: 'absolute',
-    bottom: 5,
-    right: 5,
     flexDirection: 'row',
-    height: 35,
-    borderRadius: 7,
-    overflow: 'hidden',
+    alignItems: 'center',
+    gap: 6,
+  },
+  addcovVertical: {
+    flexDirection: 'column',
+    gap: 2,
+    padding: 3,
+    borderRadius: 16,
+    backgroundColor: '#F3F4F6',
   },
   minus: {
     backgroundColor: '#2E7D32',
-    width: 30,
-    height: '100%',
+    width: 32,
+    height: 32,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   qtyText: {
-    backgroundColor: '#F3F3F3',
-    width: 30,
-    height: '100%',
-    alignContent: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 4,
-    // paddingTop: 5,
+    minWidth: 20,
     textAlign: 'center',
-    // textAlignVertical: 'center',
-    fontSize: 16,
+    fontSize: 15,
     color: Constants.black,
-    fontFamily: FONTS.Black,
-    // justifyContent: 'center',
-    // alignItems: 'center',
-    // alignSelf: 'center'
+    fontFamily: FONTS.Bold,
   },
   plus3: {
     backgroundColor: '#2E7D32',
-    width: 30,
-    height: '100%',
+    width: 32,
+    height: 32,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    borderTopRightRadius: 7,
-    borderBottomRightRadius: 7,
   },
   cardimg2: {
     height: 50,

@@ -179,6 +179,13 @@ const App = () => {
     const cartPushTimer = useRef(null);
 
     useEffect(() => {
+        // The cart API refuses a temporary sign-in, so syncing waits for the
+        // new password and the local cart can't overwrite the saved one.
+        if (user?.mustChangePassword) {
+            cartHydrated.current = false;
+            return;
+        }
+
         const userId = user?._id;
         if (!userId || !user?.token) {
             AsyncStorage.removeItem('cartSyncUserId');
@@ -241,7 +248,7 @@ const App = () => {
         return () => {
             cancelled = true;
         };
-    }, [user?._id, user?.token]);
+    }, [user?._id, user?.token, user?.mustChangePassword]);
 
     useEffect(() => {
         if (!user?._id || !user?.token) return;
@@ -461,7 +468,9 @@ const App = () => {
                     AsyncStorage.setItem('userDetail', JSON.stringify(res.data));
                     setuser(res.data);
                     // setTimeout(async () => {
-                    if (userDetail.type === 'ADMIN' || userDetail.type === 'EMPLOYEE') {
+                    if (userDetail.mustChangePassword) {
+                        setInitial('SetNewPassword');
+                    } else if (userDetail.type === 'ADMIN' || userDetail.type === 'EMPLOYEE') {
                         setInitial('Employeetab');
                     } else if (userDetail.type === 'DRIVER') {
                         if (userDetail.status === 'Verified') {
@@ -487,6 +496,12 @@ const App = () => {
             err => {
                 setLoading(false);
                 console.log(err);
+                // Rejected sign-in (e.g. after a password reset): without a
+                // screen to show, the app would stay blank
+                if (err?.status === 401) {
+                    setuser({});
+                    setInitial('Welcome');
+                }
                 BootSplash.hide({ fade: true });
                 markAppReady();
             },

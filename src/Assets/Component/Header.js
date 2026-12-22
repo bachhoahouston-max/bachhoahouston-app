@@ -22,6 +22,7 @@ import {
 import Constants, { FONTS } from '../Helpers/constant';
 import { goBack, navigate } from '../../../navigationRef';
 import MarqueeText from './MarqueeText';
+import { useTranslation } from 'react-i18next';
 // import { GetApi } from '../Helpers/Service';
 // import { PERMISSIONS, request } from 'react-native-permissions';
 // import Geolocation from 'react-native-geolocation-service';
@@ -34,6 +35,7 @@ const Header = props => {
   const [locationadd, setlocationadd] = useContext(AddressContext);
   const [user, setuser] = useContext(UserContext);
   const [language, toggleLanguage] = useContext(LanguageContext);
+  const { t } = useTranslation();
 
   const width = Dimensions.get('window').width;
 
@@ -42,6 +44,17 @@ const Header = props => {
       <StatusBar barStyle={Platform.OS === 'android' ? "light-content" : "light-content"} backgroundColor={Constants.greennew} />
       <View style={styles.toppart}>
         <View style={styles.firstrow}>
+          {props.inlineSearch ? (
+            // Search pill replaces the location picker (Home screen)
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.85}
+              style={styles.searchPill}
+              onPress={() => navigate('Searchpage')}>
+              <SearchIcon height={20} width={20} />
+              <Text style={styles.searchPillTxt} numberOfLines={1}>{t('Search')}</Text>
+            </TouchableOpacity>
+          ) : (
           <TouchableOpacity
             style={{ flexDirection: 'row' }}
             onPress={() => navigate('Shipping')}>
@@ -59,6 +72,7 @@ const Header = props => {
             )}
             <DownarrIcon height={15} width={15} style={{ alignSelf: 'center' }} />
           </TouchableOpacity>
+          )}
           {/* <View style={{ width: width - 50, alignSelf: 'center', backgroundColor: 'transparent' }}>
             <MarqueeText speed={20} text="🔥 This is a scrolling marquee text in React Native 🔥" />
           </View> */}
@@ -109,9 +123,22 @@ const styles = StyleSheet.create({
   firstrow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     padding: 10,
     marginVertical: 10,
   },
+  searchPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 44,
+    marginRight: 10,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    backgroundColor: Constants.white,
+  },
+  searchPillTxt: { flex: 1, fontSize: 16, color: '#9CA3AF', fontFamily: FONTS.Regular },
   locationtxt: {
     color: Constants.white,
     fontSize: 16,
