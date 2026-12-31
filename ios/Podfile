@@ -74,7 +74,7 @@ pod 'react-native-maps/Google', :path => rn_maps_path
       File.write(fmt_base, patched) if patched != content
     end
     # Patch StripeSwiftInterop.h: NSUInteger -> NSInteger to match Swift-generated enum type
-    stripe_interop = File.join(installer.sandbox.root, '../node_modules/@stripe/stripe-react-native/ios/StripeSwiftInterop.h')
+    stripe_interop = File.join(installer.sandbox.root, '../../node_modules/@stripe/stripe-react-native/ios/StripeSwiftInterop.h')
     if File.exist?(stripe_interop)
       content = File.read(stripe_interop)
       patched = content.gsub('typedef NS_ENUM(NSUInteger, STPPaymentStatus);', 'typedef NS_ENUM(NSInteger, STPPaymentStatus);')
